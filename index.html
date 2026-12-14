@@ -95,11 +95,12 @@
     .long { display: none; } .short { display: inline; }
     aside { position: absolute; left: 0; right: 0; bottom: 0; width: auto; max-height: 58%; z-index: 5;
       border-left: none; border-top: 1px solid #2a3044; border-radius: 20px 20px 0 0; padding: 0 16px 24px;
-      box-shadow: 0 -12px 32px rgba(0,0,0,.55); transform: translateY(calc(100% - 92px)); transition: transform .3s ease; }
+      box-shadow: 0 -12px 32px rgba(0,0,0,.55); transform: translateY(calc(100% - 96px)); transition: transform .3s ease; }
     aside.open { transform: none; }
-    aside .grip { display: block; position: sticky; top: 0; z-index: 1; height: 26px; margin: 0 -16px 6px; cursor: pointer;
+    aside .grip, aside .head, aside .intro-head { touch-action: none; }
+    aside .grip { display: block; position: sticky; top: 0; z-index: 1; height: 34px; margin: 0 -16px 2px; cursor: grab;
       background: linear-gradient(180deg, #121622 70%, rgba(18,22,34,0)); }
-    aside .grip::after { content: ""; display: block; width: 42px; height: 5px; border-radius: 3px; background: #3a4157; margin: 10px auto 0; }
+    aside .grip::after { content: ""; display: block; width: 46px; height: 5px; border-radius: 3px; background: #4a5270; margin: 13px auto 0; }
     aside .head { margin-bottom: 12px; }
     aside .avatar { width: 44px; height: 44px; font-size: 16px; }
     aside h2 { font-size: 20px; }
@@ -173,7 +174,8 @@ const people = {
   // Generation 4
   alexa:          { name: "Alexa",             sex: "f", gen: 4, x: 2.35, desc: "" },
   adelinaRusnac:  { name: "Adelina Rusnac",    sex: "f", gen: 4, x: 3.7, desc: "" },
-  gabiRosca:      { name: "Gabi Rosca",        sex: "m", gen: 4, x: 5.725, desc: "" },
+  magda:          { name: "Magda",             sex: "f", gen: 4, x: 4.75, desc: "" },
+  gabiRosca:      { name: "Gabi Rosca",        sex: "m", gen: 4, x: 5.8, desc: "" },
 };
 
 /* A union is a couple (or a single known parent) and their children.
@@ -194,6 +196,7 @@ const unions = [
   { partners: ["nikita"],                 children: ["nikitaMoglan"] },
   { partners: ["nikita", "adelinaTemciuc"], children: ["adelinaRusnac"], ux: 3.7, dy: 24 },
   { partners: ["cristi", "feliciaOjog"],  children: [] },
+  { partners: ["gabiPricop"],             children: ["magda"] },
   { partners: ["ana"],                    children: ["alexa"] },
   { partners: ["gabiPricop", "gabiBalan"], children: ["gabiRosca"] },
 ];
@@ -356,8 +359,8 @@ function select(id) {
 
 function renderIntro() {
   panel.innerHTML = `
-    <h2>FAFamily</h2>
-    <div class="motto">Facem copii cu tolk!</div>
+    <div class="intro-head"><h2>FAFamily</h2>
+    <div class="motto">Facem copii cu tolk!</div></div>
     <div class="sub">${Object.keys(people).length} people</div>
     <div class="desc">Click a person to see their relatives highlighted in the tree and listed here.
 Drag to move around, scroll to zoom.</div>
@@ -400,7 +403,35 @@ function fit() {
 const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
 const sheet = document.getElementById("sheet");
 function setSheet(open) { sheet.classList.toggle("open", open); if (!open) sheet.scrollTop = 0; }
-document.getElementById("grip").onclick = () => setSheet(!sheet.classList.contains("open"));
+const PEEK = 96;
+let sd = null;   // sheet drag state
+sheet.addEventListener("pointerdown", e => {
+  if (!isMobile() || !e.target.closest(".grip, .head, .intro-head")) return;
+  sd = { y: e.clientY, open: sheet.classList.contains("open"), h: sheet.offsetHeight, moved: false, off: null };
+  sheet.setPointerCapture(e.pointerId);
+  sheet.style.transition = "none";
+});
+sheet.addEventListener("pointermove", e => {
+  if (!sd) return;
+  const dy = e.clientY - sd.y;
+  if (Math.abs(dy) > 5) sd.moved = true;
+  if (!sd.moved) return;
+  const closed = sd.h - PEEK;
+  sd.off = Math.max(0, Math.min(closed, (sd.open ? 0 : closed) + dy));
+  sheet.style.transform = `translateY(${sd.off}px)`;
+});
+function endSheetDrag() {
+  if (!sd) return;
+  sheet.style.transition = ""; sheet.style.transform = "";
+  if (sd.moved && sd.off != null) {
+    const closed = sd.h - PEEK;
+    // close if dragged down past a quarter of the way, open if dragged up past a quarter
+    setSheet(sd.open ? sd.off < closed * 0.25 : sd.off < closed * 0.75);
+  } else setSheet(!sd.open);   // a tap on the handle toggles
+  sd = null;
+}
+sheet.addEventListener("pointerup", endSheetDrag);
+sheet.addEventListener("pointercancel", endSheetDrag);
 function centerOn(id, force) {
   const { x, y } = pos(id), r = svg.getBoundingClientRect();
   const visH = isMobile() ? r.height * 0.42 : r.height;
