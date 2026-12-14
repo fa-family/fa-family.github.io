@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FAFamily</title>
+<style>
+  :root {
+    --bg: #0d0f16; --bg2: #131722; --ink: #eef0f6; --muted: #8b92a6; --line: #343a4d;
+    --accent: #f5b971; --accent-soft: #b98a58; --card: #181c28; --card-edge: #272d3e;
+    --f: #f472b6; --m: #60a5fa; --u: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; font-family: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 12px; padding: 14px 22px; border-bottom: 1px solid #1f2433;
+    background: linear-gradient(180deg, #151926, #10131c); }
+  header h1 { font-size: 20px; margin: 0; font-weight: 600; letter-spacing: .3px;
+    background: linear-gradient(90deg, #f5b971, #f472b6 55%, #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  header h1 span { font-weight: 300; }
+  header .brand { margin-right: auto; display: flex; align-items: baseline; gap: 14px; }
+  header .brand h1 { margin: 0; }
+  header .motto { font-style: italic; color: var(--muted); font-size: 14px; white-space: nowrap; }
+  aside .motto { font-style: italic; color: var(--accent); font-size: 14px; margin: 2px 0 6px; }
+  header h1, header button { white-space: nowrap; }
+  header input { padding: 8px 12px; border: 1px solid #2a3044; border-radius: 10px; font: inherit; font-size: 14px; width: 230px;
+    background: #0f121b; color: var(--ink); outline: none; transition: border-color .2s, box-shadow .2s; }
+  header input:focus { border-color: var(--accent-soft); box-shadow: 0 0 0 3px rgba(245,185,113,.15); }
+  header input::placeholder { color: #5f667a; }
+  header button { padding: 8px 14px; border: 1px solid #2a3044; border-radius: 10px; background: #1a1f2d; color: var(--ink);
+    font: inherit; font-size: 14px; cursor: pointer; transition: background .2s, border-color .2s; }
+  header button:hover { background: #232a3c; border-color: #3a4260; }
+  #wrap { display: flex; height: calc(100% - 63px); }
+  #stage { flex: 1; position: relative; overflow: hidden; cursor: grab;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(96,165,250,.07), transparent 55%),
+      radial-gradient(ellipse at 75% 85%, rgba(244,114,182,.06), transparent 55%),
+      radial-gradient(circle, #1c2130 1px, transparent 1.2px) 0 0 / 22px 22px,
+      var(--bg); }
+  #stage.dragging { cursor: grabbing; }
+  #tree { width: 100%; height: 100%; display: block; user-select: none; }
+  aside { width: 340px; border-left: 1px solid #1f2433; background: linear-gradient(180deg, #121622, #0f121b); overflow-y: auto; padding: 24px 22px; }
+  aside::-webkit-scrollbar { width: 8px; } aside::-webkit-scrollbar-thumb { background: #2a3044; border-radius: 4px; }
+  aside .head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  aside .avatar { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 18px; color: #0d0f16; flex: none;
+    box-shadow: 0 0 0 3px #0f121b, 0 0 0 4px rgba(255,255,255,.12), 0 6px 20px rgba(0,0,0,.4); }
+  aside h2 { margin: 0; font-size: 22px; font-weight: 600; }
+  aside .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  aside .desc { background: #171b27; border: 1px solid #252b3b; border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.55; margin-bottom: 18px; white-space: pre-wrap; color: #cfd3df; }
+  aside .desc.empty { color: #6b7286; font-style: italic; }
+  aside h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--accent); margin: 20px 0 8px; font-weight: 600; opacity: .85; }
+  aside ul { list-style: none; margin: 0; padding: 0; }
+  aside li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 14px; transition: background .15s; }
+  aside li:hover { background: #1c2232; }
+  aside li .who { display: flex; align-items: center; gap: 10px; }
+  aside li .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  aside li .lbl { color: var(--muted); font-size: 12px; text-align: right; background: #1a1f2d; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
+  aside .legend div { display: flex; align-items: center; gap: 10px; font-size: 13px; margin: 8px 0; color: var(--muted); }
+  aside .sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+  aside .legend svg { flex: none; }
+  @media (max-width: 800px) { aside { width: 260px; padding: 18px 14px; } header input { width: 140px; } }
+
+  .node rect.card { fill: var(--card); stroke: var(--card-edge); stroke-width: 1.2; transition: stroke .2s, fill .2s; }
+  .node text.first { font-size: 14px; font-weight: 600; fill: var(--ink); }
+  .node text.last { font-size: 11.5px; fill: var(--muted); }
+  .node text.ini { font-size: 12px; font-weight: 700; fill: #0d0f16; text-anchor: middle; }
+  .node { cursor: pointer; transition: opacity .25s; }
+  .node:hover rect.card { stroke: #4a5370; fill: #1d2231; }
+  .link { fill: none; stroke: var(--line); stroke-width: 1.6; transition: opacity .25s, stroke .25s; }
+  .union { fill: var(--bg); stroke: #4a5168; stroke-width: 1.6; transition: opacity .25s; }
+  .union.married { fill: #f472b6; stroke: #f472b6; }
+
+  #tree.focus .node, #tree.focus .link, #tree.focus .union { opacity: .14; }
+  #tree.focus .node.sel, #tree.focus .node.close, #tree.focus .node.ext { opacity: 1; }
+  #tree.focus .node.sel rect.card { stroke: #fff; stroke-width: 2.2; fill: #222838; filter: url(#glow); }
+  #tree.focus .node.close rect.card { stroke: var(--accent); stroke-width: 1.8; }
+  #tree.focus .node.ext rect.card { stroke: var(--accent-soft); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  #tree.focus .node.ext { opacity: .8; }
+  #tree.focus .link.hl { opacity: 1; stroke: var(--accent); stroke-width: 2.2; filter: url(#lineglow); }
+  #tree.focus .union.hl { opacity: 1; stroke: var(--accent); }
+  #tree.focus .union.hl.married { fill: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1>FA<span>Family</span></h1><div class="motto">Facem copii cu tolk!</div></div>
+  <input id="search" list="names" placeholder="Find a person…">
+  <datalist id="names"></datalist>
+  <button id="fit">Fit to screen</button>
+  <button id="clear">Clear selection</button>
+</header>
+<div id="wrap">
+  <div id="stage">
+    <svg id="tree">
+      <defs>
+        <linearGradient id="gf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbcfe8"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+        <linearGradient id="gm" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfdbfe"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+        <linearGradient id="gu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ddd6fe"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+        <filter id="shadow" x="-20%" y="-20%" width="140%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#000" flood-opacity=".45"/></filter>
+        <filter id="glow" x="-30%" y="-50%" width="160%" height="200%"><feDropShadow dx="0" dy="0" stdDeviation="7" flood-color="#f5b971" flood-opacity=".55"/></filter>
+        <filter id="lineglow" x="-10%" y="-10%" width="120%" height="120%"><feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#f5b971" flood-opacity=".6"/></filter>
+      </defs>
+      <g id="viewport"><g id="links"></g><g id="nodes"></g></g></svg>
+  </div>
+  <aside id="panel"></aside>
+</div>
+
+<script>
+/* ===================================================================
+   FAMILY DATA — edit here.
+   sex: "f" female, "m" male, "u" unknown
+   gen: generation row (0 = oldest), x: horizontal position in the row
+   desc: the description shown in the side panel
+   =================================================================== */
+const people = {
+  // Generation 0
+  natalia:        { name: "Natalia Burlacu",   sex: "f", gen: 0, x: 2.5, desc: "" },
+  cristofor:      { name: "Cristofor Fistic",  sex: "m", gen: 0, x: 3.5, desc: "" },
+  olga:           { name: "Olga Grosu",        sex: "f", gen: 0, x: 4.5, desc: "" },
+  // Generation 1
+  elenaGogoi:     { name: "Elena Gogoi",       sex: "f", gen: 1, x: 0,   desc: "" },
+  mihail:         { name: "Mihail Gavrilita",  sex: "m", gen: 1, x: 1,   desc: "" },
+  elenaGraur:     { name: "Elena Graur",       sex: "f", gen: 1, x: 2,   desc: "" },
+  vladik:         { name: "Vladik",            sex: "m", gen: 1, x: 3,   desc: "" },
+  patricia:       { name: "Patricia Reitman",  sex: "f", gen: 1, x: 4,   desc: "" },
+  dima:           { name: "Dima",              sex: "m", gen: 1, x: 5,   desc: "" },
+  anaTurcanu:     { name: "Ana Turcanu",       sex: "f", gen: 1, x: 6.5, desc: "" },
+  ernest:         { name: "Ernest Bitca",      sex: "m", gen: 1, x: 7.5, desc: "" },
+  diana:          { name: "Diana Belaia",      sex: "f", gen: 1, x: 8.5, desc: "" },
+  // Generation 2
+  nikita:         { name: "Nikita Rusnac",     sex: "m", gen: 2, x: 0,   desc: "" },
+  vasile:         { name: "Vasile Tronciu",    sex: "m", gen: 2, x: 1,   desc: "" },
+  ina:            { name: "Ina",               sex: "f", gen: 2, x: 2,   desc: "" },
+  loredana:       { name: "Loredana",          sex: "f", gen: 2, x: 3,   desc: "" },
+  danielCanter:   { name: "Daniel Canter",     sex: "m", gen: 2, x: 4,   desc: "" },
+  igor:           { name: "Igor",              sex: "m", gen: 2, x: 6,   desc: "" },
+  danielMoisei:   { name: "Daniel Moisei",     sex: "m", gen: 2, x: 8,   desc: "" },
+  // Generation 3
+  nikitaMoglan:   { name: "Nikita Moglan",     sex: "m", gen: 3, x: -0.5, desc: "" },
+  cristi:         { name: "Cristi Grubii",     sex: "m", gen: 3, x: 0.55, desc: "" },
+  feliciaOjog:    { name: "Felicia Ojog",      sex: "f", gen: 3, x: 1.45, desc: "" },
+  ana:            { name: "Ana",               sex: "f", gen: 3, x: 2.35, desc: "" },
+  mariana:        { name: "Mariana",           sex: "f", gen: 3, x: 3.3, desc: "" },
+  adelinaTemciuc: { name: "Adelina Temciuc",   sex: "f", gen: 3, x: 4.3, desc: "" },
+  gabiPricop:     { name: "Gabi Pricop",       sex: "f", gen: 3, x: 5.25, desc: "" },
+  gabiBalan:      { name: "Gabi Balan",        sex: "m", gen: 3, x: 6.2, desc: "" },
+  // Generation 4
+  alexa:          { name: "Alexa",             sex: "f", gen: 4, x: 2.35, desc: "" },
+  adelinaRusnac:  { name: "Adelina Rusnac",    sex: "f", gen: 4, x: 3.7, desc: "" },
+  gabiRosca:      { name: "Gabi Rosca",        sex: "m", gen: 4, x: 5.725, desc: "" },
+};
+
+/* A union is a couple (or a single known parent) and their children.
+   married: true marks husband/wife; otherwise they are shown as partners.
+   ux / dy: optional manual position tweaks for the connector point. */
+const unions = [
+  { partners: ["natalia", "cristofor"],   children: ["vladik"] },
+  { partners: ["cristofor", "olga"],      children: ["dima"] },
+  { partners: ["elenaGogoi", "mihail"],   children: ["nikita"] },
+  { partners: ["mihail", "elenaGraur"],   children: ["ina"] },
+  { partners: ["elenaGraur", "vladik"],   children: ["loredana"] },
+  { partners: ["vladik", "patricia"],     children: ["danielCanter"] },
+  { partners: ["anaTurcanu", "ernest"],   children: ["igor"] },
+  { partners: ["ernest", "diana"],        children: ["danielMoisei"] },
+  { partners: ["loredana", "igor"], married: true, children: ["adelinaTemciuc", "gabiPricop"] },
+  { partners: ["vasile", "ina"],          children: ["cristi"] },
+  { partners: ["ina"],                    children: ["ana", "mariana"] },
+  { partners: ["nikita"],                 children: ["nikitaMoglan"] },
+  { partners: ["nikita", "adelinaTemciuc"], children: ["adelinaRusnac"], ux: 3.7, dy: 24 },
+  { partners: ["cristi", "feliciaOjog"],  children: [] },
+  { partners: ["ana"],                    children: ["alexa"] },
+  { partners: ["gabiPricop", "gabiBalan"], children: ["gabiRosca"] },
+];
+
+/* =================================================================== */
+const UX = 200, RY = 170, CW = 172, CH = 58;
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.getElementById("tree");
+const vp = document.getElementById("viewport");
+const gLinks = document.getElementById("links");
+const gNodes = document.getElementById("nodes");
+const panel = document.getElementById("panel");
+
+const pos = id => ({ x: people[id].x * UX, y: people[id].gen * RY });
+const uniq = a => [...new Set(a)];
+const el = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+};
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- draw ---------- */
+const linkEls = [];   // { el, person, union }
+const unionEls = [];
+unions.forEach((u, i) => {
+  u.id = i;
+  const ps = u.partners.map(pos);
+  const ux = u.ux != null ? u.ux * UX : ps.reduce((s, p) => s + p.x, 0) / ps.length;
+  const uy = Math.max(...ps.map(p => p.y)) + CH / 2 + 30 + (u.dy || 0);
+  u.pt = { x: ux, y: uy };
+  u.partners.forEach(pid => {
+    const p = pos(pid), y0 = p.y + CH / 2;
+    let d;
+    if (Math.abs(p.x - ux) < 1) d = `M${p.x},${y0}V${uy}`;
+    else {
+      const r = 12, dir = ux > p.x ? 1 : -1;
+      d = `M${p.x},${y0}V${uy - r}Q${p.x},${uy} ${p.x + dir * r},${uy}H${ux}`;
+    }
+    linkEls.push({ el: el("path", { d, class: "link" }, gLinks), person: pid, union: u });
+  });
+  u.children.forEach(cid => {
+    const c = pos(cid), cy = c.y - CH / 2, my = (uy + cy) / 2;
+    const d = `M${ux},${uy}C${ux},${my} ${c.x},${my} ${c.x},${cy}`;
+    linkEls.push({ el: el("path", { d, class: "link" }, gLinks), person: cid, union: u });
+  });
+});
+unions.forEach(u => {
+  const c = el("circle", { cx: u.pt.x, cy: u.pt.y, r: u.married ? 6 : 4.5, class: "union" + (u.married ? " married" : "") }, gLinks);
+  unionEls.push({ el: c, union: u });
+});
+
+const nodeEls = {};
+const sexColor = { f: "var(--f)", m: "var(--m)", u: "var(--u)" };
+const avatarBg = { f: "linear-gradient(135deg,#fbcfe8,#ec4899)", m: "linear-gradient(135deg,#bfdbfe,#3b82f6)", u: "linear-gradient(135deg,#ddd6fe,#8b5cf6)" };
+function initials(n) { const w = n.split(" "); return (w[0][0] + (w[1] ? w[1][0] : "")).toUpperCase(); }
+for (const id in people) {
+  const p = people[id], { x, y } = pos(id);
+  const g = el("g", { class: "node", transform: `translate(${x - CW / 2},${y - CH / 2})` }, gNodes);
+  g.dataset.id = id;
+  el("rect", { class: "card", width: CW, height: CH, rx: 14, filter: "url(#shadow)" }, g);
+  el("circle", { cx: 28, cy: CH / 2, r: 16, fill: `url(#g${p.sex})` }, g);
+  const ini = el("text", { class: "ini", x: 28, y: CH / 2 + 4 }, g); ini.textContent = initials(p.name);
+  const sp = p.name.indexOf(" ");
+  const first = sp < 0 ? p.name : p.name.slice(0, sp), last = sp < 0 ? "" : p.name.slice(sp + 1);
+  const t1 = el("text", { class: "first", x: 54, y: last ? 25 : 34 }, g); t1.textContent = first;
+  if (last) { const t2 = el("text", { class: "last", x: 54, y: 42 }, g); t2.textContent = last; }
+  nodeEls[id] = g;
+}
+
+/* ---------- relationships ---------- */
+const parentsOf = id => uniq(unions.filter(u => u.children.includes(id)).flatMap(u => u.partners));
+const childrenOf = id => uniq(unions.filter(u => u.partners.includes(id)).flatMap(u => u.children));
+const partnersOf = id => unions.filter(u => u.partners.includes(id))
+  .flatMap(u => u.partners.filter(p => p !== id).map(p => ({ id: p, married: !!u.married })));
+const isMarried = (a, b) => unions.some(u => u.married && u.partners.includes(a) && u.partners.includes(b));
+const siblingsOf = id => {
+  const mine = parentsOf(id);
+  return uniq(mine.flatMap(childrenOf)).filter(s => s !== id).map(s => {
+    const theirs = parentsOf(s);
+    const full = mine.length === 2 && theirs.length === 2 && mine.every(p => theirs.includes(p));
+    return { id: s, half: !full };
+  });
+};
+const W = (id, f, m, u) => ({ f, m, u }[people[id].sex]);
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+function relations(id) {
+  const out = new Map();          // id -> {label, group, close}
+  const add = (rid, label, group, close = false) => {
+    if (rid === id || out.has(rid)) return;
+    out.set(rid, { label, group, close });
+  };
+  const parents = parentsOf(id), kids = childrenOf(id), sibs = siblingsOf(id);
+
+  parents.forEach(p => add(p, W(p, "Mother", "Father", "Parent"), "Parents", true));
+  partnersOf(id).forEach(({ id: p, married }) =>
+    add(p, married ? W(p, "Wife", "Husband", "Spouse") : "Partner", "Partners", true));
+  kids.forEach(c => add(c, W(c, "Daughter", "Son", "Child"), "Children", true));
+  sibs.forEach(s => add(s.id, (s.half ? "Half-" : "") + (s.half ? W(s.id, "sister", "brother", "sibling") : W(s.id, "Sister", "Brother", "Sibling")), "Siblings", true));
+
+  const gps = uniq(parents.flatMap(parentsOf));
+  gps.forEach(g => add(g, W(g, "Grandmother", "Grandfather", "Grandparent"), "Grandparents"));
+  uniq(gps.flatMap(parentsOf)).forEach(g => add(g, W(g, "Great-grandmother", "Great-grandfather", "Great-grandparent"), "Grandparents"));
+  const gks = uniq(kids.flatMap(childrenOf));
+  gks.forEach(g => add(g, W(g, "Granddaughter", "Grandson", "Grandchild"), "Grandchildren"));
+  uniq(gks.flatMap(childrenOf)).forEach(g => add(g, W(g, "Great-granddaughter", "Great-grandson", "Great-grandchild"), "Grandchildren"));
+
+  const auncles = uniq(parents.flatMap(p => siblingsOf(p).map(s => s.id)));
+  auncles.forEach(a => add(a, W(a, "Aunt", "Uncle", "Aunt / uncle"), "Aunts & uncles"));
+  uniq(sibs.flatMap(s => childrenOf(s.id))).forEach(n => add(n, W(n, "Niece", "Nephew", "Niece / nephew"), "Nieces & nephews"));
+  uniq(auncles.flatMap(childrenOf)).forEach(c => add(c, "Cousin", "Cousins"));
+
+  parents.forEach(p => partnersOf(p).forEach(({ id: q }) => {
+    if (!parents.includes(q)) add(q, `${cap(W(p, "mother", "father", "parent"))}'s partner`, "Step family");
+  }));
+  partnersOf(id).forEach(({ id: q }) => childrenOf(q).forEach(c => {
+    if (!kids.includes(c)) add(c, `Partner's ${W(c, "daughter", "son", "child")}`, "Step family");
+  }));
+
+  partnersOf(id).forEach(({ id: q, married }) => {
+    parentsOf(q).forEach(pp => add(pp, married ? W(pp, "Mother-in-law", "Father-in-law", "Parent-in-law") : `Partner's ${W(pp, "mother", "father", "parent")}`, "In-laws"));
+    siblingsOf(q).forEach(s => add(s.id, married ? W(s.id, "Sister-in-law", "Brother-in-law", "Sibling-in-law") : `Partner's ${W(s.id, "sister", "brother", "sibling")}`, "In-laws"));
+  });
+  kids.forEach(c => partnersOf(c).forEach(({ id: q, married }) =>
+    add(q, married ? W(q, "Daughter-in-law", "Son-in-law", "Child-in-law") : `${cap(W(c, "daughter", "son", "child"))}'s partner`, "In-laws")));
+  sibs.forEach(s => partnersOf(s.id).forEach(({ id: q, married }) =>
+    add(q, married ? W(q, "Sister-in-law", "Brother-in-law", "Sibling-in-law") : `${cap(W(s.id, "sister", "brother", "sibling"))}'s partner`, "In-laws")));
+  return out;
+}
+
+/* ---------- selection ---------- */
+let selected = null;
+const GROUPS = ["Parents", "Partners", "Children", "Siblings", "Grandparents", "Grandchildren",
+  "Aunts & uncles", "Nieces & nephews", "Cousins", "Step family", "In-laws"];
+
+function select(id) {
+  selected = id;
+  svg.classList.toggle("focus", !!id);
+  for (const k in nodeEls) nodeEls[k].classList.remove("sel", "close", "ext");
+  linkEls.forEach(l => l.el.classList.remove("hl"));
+  unionEls.forEach(u => u.el.classList.remove("hl"));
+  if (!id) { renderIntro(); return; }
+
+  const rel = relations(id);
+  nodeEls[id].classList.add("sel");
+  rel.forEach((r, rid) => nodeEls[rid].classList.add(r.close ? "close" : "ext"));
+  const H = new Set([id, ...rel.keys()]);
+  unions.forEach(u => {
+    const members = [...u.partners, ...u.children].filter(m => H.has(m));
+    if (members.length < 2) return;
+    linkEls.filter(l => l.union === u && H.has(l.person)).forEach(l => l.el.classList.add("hl"));
+    unionEls.find(x => x.union === u).el.classList.add("hl");
+  });
+  gNodes.appendChild(nodeEls[id]);
+  renderPanel(id, rel);
+}
+
+function renderIntro() {
+  panel.innerHTML = `
+    <h2>FAFamily</h2>
+    <div class="motto">Facem copii cu tolk!</div>
+    <div class="sub">${Object.keys(people).length} people</div>
+    <div class="desc">Click a person to see their relatives highlighted in the tree and listed here.
+Drag to move around, scroll to zoom.</div>
+    <h3>Legend</h3>
+    <div class="legend">
+      <div><span class="sw" style="background:var(--f)"></span> Female</div>
+      <div><span class="sw" style="background:var(--m)"></span> Male</div>
+      <div><svg width="14" height="14"><circle cx="7" cy="7" r="5" fill="#f472b6"/></svg> Married couple</div>
+      <div><svg width="14" height="14"><circle cx="7" cy="7" r="4" fill="none" stroke="#4a5168" stroke-width="1.6"/></svg> Parents / partners</div>
+      <div><span class="sw" style="border-radius:4px;border:2px solid var(--accent)"></span> Close family of selection</div>
+      <div><span class="sw" style="border-radius:4px;border:2px dashed var(--accent-soft)"></span> Extended family</div>
+    </div>`;
+}
+
+function renderPanel(id, rel) {
+  const p = people[id];
+  let html = `<div class="head"><div class="avatar" style="background:${avatarBg[p.sex]}">${initials(p.name)}</div>
+    <div><h2>${esc(p.name)}</h2><div class="sub">${rel.size} relatives in the tree</div></div></div>
+    <div class="desc${p.desc ? "" : " empty"}">${p.desc ? esc(p.desc) : "No description yet."}</div>`;
+  GROUPS.forEach(g => {
+    const items = [...rel].filter(([, r]) => r.group === g);
+    if (!items.length) return;
+    html += `<h3>${g}</h3><ul>` + items.map(([rid, r]) =>
+      `<li data-id="${rid}"><span class="who"><span class="dot" style="background:${sexColor[people[rid].sex]}"></span>${esc(people[rid].name)}</span><span class="lbl">${esc(r.label)}</span></li>`).join("") + "</ul>";
+  });
+  panel.innerHTML = html;
+  panel.querySelectorAll("li").forEach(li => li.onclick = () => { select(li.dataset.id); centerOn(li.dataset.id); });
+}
+
+/* ---------- pan & zoom ---------- */
+let T = { x: 0, y: 0, k: 1 };
+const apply = () => vp.setAttribute("transform", `translate(${T.x},${T.y}) scale(${T.k})`);
+function fit() {
+  const b = vp.getBBox(), r = svg.getBoundingClientRect();
+  const k = Math.min(r.width / (b.width + 80), r.height / (b.height + 80), 1.3);
+  T = { k, x: (r.width - b.width * k) / 2 - b.x * k, y: (r.height - b.height * k) / 2 - b.y * k };
+  apply();
+}
+function centerOn(id) {
+  const { x, y } = pos(id), r = svg.getBoundingClientRect();
+  const sx = T.x + x * T.k, sy = T.y + y * T.k;
+  if (sx > 60 && sx < r.width - 60 && sy > 60 && sy < r.height - 60) return;
+  T.x = r.width / 2 - x * T.k; T.y = r.height / 2 - y * T.k; apply();
+}
+svg.addEventListener("wheel", e => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const k = Math.min(3, Math.max(0.2, T.k * Math.exp(-e.deltaY * 0.0015)));
+  T.x = mx - (mx - T.x) * k / T.k; T.y = my - (my - T.y) * k / T.k; T.k = k; apply();
+}, { passive: false });
+
+let drag = null;
+const stage = document.getElementById("stage");
+svg.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, tx: T.x, ty: T.y, moved: false }; });
+window.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) > 4) { drag.moved = true; stage.classList.add("dragging"); }
+  if (drag.moved) { T.x = drag.tx + dx; T.y = drag.ty + dy; apply(); }
+});
+window.addEventListener("pointerup", e => {
+  if (!drag) return;
+  const wasDrag = drag.moved; drag = null; stage.classList.remove("dragging");
+  if (wasDrag) return;
+  const node = e.target.closest && e.target.closest(".node");
+  select(node ? (node.dataset.id === selected ? null : node.dataset.id) : null);
+});
+
+/* ---------- controls ---------- */
+const dl = document.getElementById("names");
+Object.entries(people).sort((a, b) => a[1].name.localeCompare(b[1].name))
+  .forEach(([, p]) => { const o = document.createElement("option"); o.value = p.name; dl.appendChild(o); });
+document.getElementById("search").addEventListener("change", e => {
+  const q = e.target.value.trim().toLowerCase();
+  const hit = Object.keys(people).find(id => people[id].name.toLowerCase() === q)
+    || Object.keys(people).find(id => people[id].name.toLowerCase().includes(q));
+  if (hit) { select(hit); centerOn(hit); }
+});
+document.getElementById("fit").onclick = fit;
+document.getElementById("clear").onclick = () => select(null);
+window.addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+window.addEventListener("resize", fit);
+
+renderIntro();
+fit();
+</script>
+</body>
+</html>
