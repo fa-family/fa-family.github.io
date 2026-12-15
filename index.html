@@ -147,7 +147,7 @@ const people = {
   // Generation 1
   elenaGogoi:     { name: "Elena Gogoi",       sex: "f", gen: 1, x: 0,   desc: "" },
   mihail:         { name: "Mihail Gavrilita",  sex: "m", gen: 1, x: 1,   desc: "" },
-  elenaGraur:     { name: "Elena Graur",       sex: "f", gen: 1, x: 2,   desc: "" },
+  elenaCojuhari:  { name: "Elena Cojuhari",    sex: "f", gen: 1, x: 2,   desc: "" },
   vladik:         { name: "Vladik",            sex: "m", gen: 1, x: 3,   desc: "" },
   patricia:       { name: "Patricia Reitman",  sex: "f", gen: 1, x: 4,   desc: "" },
   dima:           { name: "Dima",              sex: "m", gen: 1, x: 5,   desc: "" },
@@ -168,14 +168,15 @@ const people = {
   feliciaOjog:    { name: "Felicia Ojog",      sex: "f", gen: 3, x: 1.45, desc: "" },
   ana:            { name: "Ana",               sex: "f", gen: 3, x: 2.35, desc: "" },
   mariana:        { name: "Mariana",           sex: "f", gen: 3, x: 3.3, desc: "" },
-  adelinaTemciuc: { name: "Adelina Temciuc",   sex: "f", gen: 3, x: 4.3, desc: "" },
-  gabiPricop:     { name: "Gabi Pricop",       sex: "f", gen: 3, x: 5.25, desc: "" },
-  gabiBalan:      { name: "Gabi Balan",        sex: "m", gen: 3, x: 6.2, desc: "" },
+  adelinaTemciuc: { name: "Adelina Temciuc",   sex: "f", gen: 3, x: 5.0, desc: "" },
+  maxSigmoid:     { name: "Max Sigmoid",       sex: "m", gen: 3, x: 4.2, desc: "" },
+  gabiPricop:     { name: "Gabi Pricop",       sex: "f", gen: 3, x: 5.9, desc: "" },
+  gabiBalan:      { name: "Gabi Balan",        sex: "m", gen: 3, x: 6.8, desc: "" },
   // Generation 4
   alexa:          { name: "Alexa",             sex: "f", gen: 4, x: 2.35, desc: "" },
   adelinaRusnac:  { name: "Adelina Rusnac",    sex: "f", gen: 4, x: 3.7, desc: "" },
-  magda:          { name: "Magda",             sex: "f", gen: 4, x: 4.75, desc: "" },
-  gabiRosca:      { name: "Gabi Rosca",        sex: "m", gen: 4, x: 5.8, desc: "" },
+  magda:          { name: "Magda",             sex: "f", gen: 4, x: 5.4, desc: "" },
+  gabiRosca:      { name: "Gabi Rosca",        sex: "m", gen: 4, x: 6.4, desc: "" },
 };
 
 /* A union is a couple (or a single known parent) and their children.
@@ -185,8 +186,8 @@ const unions = [
   { partners: ["natalia", "cristofor"],   children: ["vladik"] },
   { partners: ["cristofor", "olga"],      children: ["dima"] },
   { partners: ["elenaGogoi", "mihail"],   children: ["nikita"] },
-  { partners: ["mihail", "elenaGraur"],   children: ["ina"] },
-  { partners: ["elenaGraur", "vladik"],   children: ["loredana"] },
+  { partners: ["mihail", "elenaCojuhari"],   children: ["ina"] },
+  { partners: ["elenaCojuhari", "vladik"],   children: ["loredana"] },
   { partners: ["vladik", "patricia"],     children: ["danielCanter"] },
   { partners: ["anaTurcanu", "ernest"],   children: ["igor"] },
   { partners: ["ernest", "diana"],        children: ["danielMoisei"] },
@@ -197,6 +198,7 @@ const unions = [
   { partners: ["nikita", "adelinaTemciuc"], children: ["adelinaRusnac"], ux: 3.7, dy: 24 },
   { partners: ["cristi", "feliciaOjog"],  children: [] },
   { partners: ["gabiPricop"],             children: ["magda"] },
+  { partners: ["nikita", "danielCanter"], children: ["maxSigmoid"], ux: 3.75, dy: -12 },
   { partners: ["ana"],                    children: ["alexa"] },
   { partners: ["gabiPricop", "gabiBalan"], children: ["gabiRosca"] },
 ];
